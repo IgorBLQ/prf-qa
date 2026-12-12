@@ -1,0 +1,2 @@
+# Fixtures keep the exact bytes the PRF publishes (latin-1, CRLF).
+tests/fixtures/** -text
