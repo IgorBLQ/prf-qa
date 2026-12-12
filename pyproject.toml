@@ -28,7 +28,10 @@ build-backend = "uv_build"
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["scripts"]
-addopts = ["--strict-markers", "--strict-config", "-ra"]
+addopts = ["--strict-markers", "--strict-config", "-ra", "-m", "not network"]
+markers = [
+    "network: needs internet access to the PRF files; run with `pytest -m network`",
+]
 
 [tool.ruff]
 line-length = 100
