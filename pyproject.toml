@@ -13,6 +13,7 @@ dependencies = []
 dev = [
     "pytest>=8.3",
     "pytest-cov>=6.0",
+    "ruff>=0.17.7",
 ]
 
 [build-system]
@@ -22,3 +23,19 @@ build-backend = "uv_build"
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = ["--strict-markers", "--strict-config", "-ra"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = [
+    "E", "W",   # pycodestyle
+    "F",        # pyflakes
+    "I",        # import order
+    "B",        # bugbear
+    "UP",       # pyupgrade
+    "SIM",      # simplify
+    "PT",       # pytest style
+    "RUF",      # ruff-specific
+]
