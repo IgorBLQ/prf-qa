@@ -9,6 +9,7 @@ authors = [{ name = "Igor Barros" }]
 requires-python = ">=3.12"
 dependencies = [
     "pandas>=3.1.2",
+    "pandera>=0.36.0",
 ]
 
 [dependency-groups]
