@@ -9,6 +9,9 @@ import urllib.request
 import zipfile
 from collections.abc import Callable
 from pathlib import Path
+from typing import IO
+
+import pandas as pd
 
 #: Google Drive file ids of ``datatran<year>.zip``, taken from the PRF open data page:
 #: https://www.gov.br/prf/pt-br/acesso-a-informacao/dados-abertos/dados-abertos-da-prf
@@ -87,3 +90,42 @@ def download(year: int, data_dir: Path = DEFAULT_DATA_DIR, fetch: Fetcher = http
     partial.write_bytes(body)
     partial.replace(target)
     return target
+
+
+#: Encoding and separator of every yearly file the PRF published so far (2007-2026).
+CSV_ENCODING = "latin-1"
+CSV_SEPARATOR = ";"
+
+
+class RawFileError(ValueError):
+    """The file does not hold exactly one accident CSV."""
+
+
+def read_raw(path: Path) -> pd.DataFrame:
+    """Read a yearly accident file, zipped or not, as published.
+
+    Every column is read as text. The decimal mark changed over the years (``513.7`` in 2012,
+    ``136,9`` from 2017 on), so numbers are only converted by the cleaning step, which knows
+    which format to expect. Only empty fields become missing values: text such as ``NA`` or
+    ``null`` is kept as it is, so the contracts can see it.
+    """
+    if zipfile.is_zipfile(path):
+        with zipfile.ZipFile(path) as archive:
+            members = [name for name in archive.namelist() if name.lower().endswith(".csv")]
+            if len(members) != 1:
+                raise RawFileError(f"{path.name} must hold exactly one CSV file, found {members}")
+            with archive.open(members[0]) as csv_file:
+                return _read_csv(csv_file)
+    with path.open("rb") as csv_file:
+        return _read_csv(csv_file)
+
+
+def _read_csv(csv_file: IO[bytes]) -> pd.DataFrame:
+    return pd.read_csv(
+        csv_file,
+        sep=CSV_SEPARATOR,
+        encoding=CSV_ENCODING,
+        dtype=str,
+        keep_default_na=False,
+        na_values=[""],
+    )
