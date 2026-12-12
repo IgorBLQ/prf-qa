@@ -55,7 +55,7 @@ select = [
 python_version = "3.12"
 strict = true
 files = ["src", "tests", "scripts"]
-mypy_path = "scripts"
+mypy_path = ["scripts", "tests"]
 
 [tool.coverage.run]
 source = ["prf_qa"]
