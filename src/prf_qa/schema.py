@@ -10,6 +10,9 @@ order, which ones are always filled and the format of each value. Odd values tha
 publish, such as ``NA`` written as text or an id in scientific notation, are allowed here on
 purpose and reported by the quality checks instead, so a real file only breaks the contract when
 its format really changes.
+
+``CLEAN_SCHEMA`` describes the frame the cleaning step returns: typed columns, a single
+``data_hora`` timestamp, categories in lowercase and missing-value markers turned into nulls.
 """
 
 import pandas as pd
@@ -119,3 +122,58 @@ def validate_raw(frame: pd.DataFrame) -> pd.DataFrame:
     """
     validated: pd.DataFrame = RAW_SCHEMA.validate(frame, lazy=True)
     return validated
+
+
+#: Text columns whose values are categories; the cleaning step writes them in lowercase.
+CATEGORY_COLUMNS = (
+    "dia_semana",
+    "causa_acidente",
+    "tipo_acidente",
+    "classificacao_acidente",
+    "fase_dia",
+    "sentido_via",
+    "condicao_metereologica",
+    "tipo_pista",
+    "tracado_via",
+)
+
+#: Columns where the PRF may write a missing-value marker instead of a value.
+NULLABLE_TEXT_COLUMNS = ("tipo_acidente", "classificacao_acidente", "regional", "delegacia", "uop")
+
+
+LOWERCASE = pa.Check(lambda values: values == values.str.lower(), name="lowercase")
+
+
+def _category(*, nullable: bool = False) -> pa.Column:
+    return pa.Column(str, checks=LOWERCASE, nullable=nullable)
+
+
+CLEAN_SCHEMA = pa.DataFrameSchema(
+    {
+        "id": pa.Column("int64", checks=pa.Check.gt(0), unique=True),
+        "data_hora": pa.Column("datetime64[ns]"),
+        "dia_semana": _category(),
+        "uf": pa.Column(str, checks=pa.Check.isin(UFS)),
+        "br": pa.Column("int64", checks=pa.Check.ge(0)),
+        "km": pa.Column("float64", checks=pa.Check.ge(0)),
+        "municipio": pa.Column(str),
+        "causa_acidente": _category(),
+        "tipo_acidente": _category(nullable=True),
+        "classificacao_acidente": _category(nullable=True),
+        "fase_dia": _category(),
+        "sentido_via": _category(),
+        "condicao_metereologica": _category(),
+        "tipo_pista": _category(),
+        "tracado_via": _category(),
+        "uso_solo": pa.Column(bool),
+        **{column: pa.Column("int64", checks=pa.Check.ge(0)) for column in COUNT_COLUMNS},
+        "latitude": pa.Column("float64"),
+        "longitude": pa.Column("float64"),
+        "regional": pa.Column(str, nullable=True),
+        "delegacia": pa.Column(str, nullable=True),
+        "uop": pa.Column(str, nullable=True),
+    },
+    strict=True,
+    ordered=True,
+    name="PRF accidents, cleaned",
+)
