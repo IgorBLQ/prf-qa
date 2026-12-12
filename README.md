@@ -25,6 +25,8 @@ uv run pre-commit install    # run the checks before every commit
 uv run pytest --cov=prf_qa   # tests with coverage
 ```
 
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the workflow, the checks and the commit rules.
+
 ## License
 
 [MIT](LICENSE)
