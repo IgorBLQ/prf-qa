@@ -13,6 +13,16 @@ to the next. Most of the work is in the tests: unit, property-based, contract an
 [Dados Abertos da PRF](https://www.gov.br/prf/pt-br/acesso-a-informacao/dados-abertos/dados-abertos-da-prf),
 accidents on federal highways, one CSV file per year.
 
+## Development
+
+Requires [uv](https://docs.astral.sh/uv/).
+
+```bash
+uv sync                      # create .venv with the dev tools
+uv run pre-commit install    # run the checks before every commit
+uv run pytest --cov=prf_qa   # tests with coverage
+```
+
 ## License
 
 [MIT](LICENSE)
