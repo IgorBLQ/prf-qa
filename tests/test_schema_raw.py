@@ -63,6 +63,7 @@ def test_accepts_rows_as_published(valid: pd.DataFrame) -> None:
         ("tipo_acidente", None),
         ("latitude", "4"),
         ("km", "0"),
+        ("longitude", "-4016764289"),
     ],
 )
 def test_accepts_known_quirks_of_the_published_files(
@@ -103,7 +104,7 @@ def test_rejects_columns_out_of_order(valid: pd.DataFrame) -> None:
     ("column", "value"),
     [
         ("id", "abc"),
-        ("id", "182256.0"),
+        ("id", "182257.0"),
         ("data_inversa", "01/01/2019"),
         ("dia_semana", "Domingo"),
         ("horario", "4:00"),
@@ -119,6 +120,21 @@ def test_rejects_columns_out_of_order(valid: pd.DataFrame) -> None:
         ("latitude", "-4.766018"),
         ("longitude", None),
         ("uop", None),
+        # Found by the property-based tests of the cleaning step:
+        ("id", "0"),
+        ("id", "007"),
+        ("id", "\u0660"),
+        ("id", "1234567890123"),
+        ("data_inversa", "2019-02-30"),
+        ("data_inversa", "0000-00-00"),
+        ("horario", "25:00:00"),
+        ("municipio", "  "),
+        ("causa_acidente", "NA"),
+        ("tracado_via", ""),
+        ("br", "12345"),
+        ("km", "-1"),
+        ("feridos", "1234567"),
+        ("latitude", "-1234567890123,5"),
     ],
 )
 def test_rejects_a_value_out_of_format(valid: pd.DataFrame, column: str, value: str | None) -> None:
@@ -127,7 +143,7 @@ def test_rejects_a_value_out_of_format(valid: pd.DataFrame, column: str, value: 
     cases = failures(valid)
 
     assert set(cases["column"]) == {column}
-    assert cases["index"].tolist() == [1]
+    assert set(cases["index"]) == {1}
 
 
 def test_rejects_a_repeated_id(valid: pd.DataFrame) -> None:
@@ -136,6 +152,15 @@ def test_rejects_a_repeated_id(valid: pd.DataFrame) -> None:
     cases = failures(valid)
 
     assert set(cases["column"]) == {"id"}
+
+
+def test_rejects_the_same_id_written_two_ways(valid: pd.DataFrame) -> None:
+    valid.loc[0, "id"] = "200000"
+    valid.loc[1, "id"] = "2e+05"
+
+    cases = failures(valid)
+
+    assert set(cases["check"]) == {"unique_as_number"}
 
 
 def test_reports_every_problem_at_once(valid: pd.DataFrame) -> None:

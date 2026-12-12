@@ -48,10 +48,19 @@ WEATHER = (
 ROAD_TYPES = ("Simples", "Dupla", "Múltipla")
 URBAN = ("Sim", "Não")
 
-# An id is a whole number; a few round ids (100000, 200000, ...) are published as "1e+05".
-ID_PATTERN = r"\d+|\de\+\d{2}"
-WHOLE_NUMBER = r"\d+"
-DECIMAL_COMMA = r"-?\d+(,\d+)?"
+# Digits are written as [0-9]: in Python regexes \d also matches digits of other scripts,
+# such as the Arabic-Indic zero (U+0660).
+# Numbers have a bounded number of digits, well above any real value, so they fit in int64.
+# An id is a positive whole number without leading zeros (up to 7 digits so far); a few round
+# ids (100000, 200000, ...) are published as "1e+05".
+ID_PATTERN = r"[1-9][0-9]{0,11}|[1-9]e\+(0[0-9]|1[01])"
+ROAD_NUMBER = r"[0-9]{1,4}"
+COUNT = r"[0-9]{1,6}"
+KM = r"[0-9]{1,5}(,[0-9]+)?"
+# A few 2017 coordinates lost their decimal comma (-1033382874); the quality checks flag them.
+COORDINATE = r"-?[0-9]{1,12}(,[0-9]+)?"
+DATE_FORMAT = "%Y-%m-%d"
+TIME_FORMAT = "%H:%M:%S"
 
 COUNT_COLUMNS = (
     "pessoas",
@@ -70,6 +79,29 @@ def _fullmatch(pattern: str) -> pa.Check:
     return pa.Check.str_matches(rf"(?:{pattern})\Z")
 
 
+def _exists_as(fmt: str, name: str) -> pa.Check:
+    """Check that each value is a real date or time in ``fmt`` (``2019-02-30`` is not)."""
+
+    def exists(values: pd.Series) -> pd.Series:
+        return pd.Series(pd.to_datetime(values, format=fmt, errors="coerce")).notna()
+
+    return pa.Check(exists, name=name)
+
+
+#: Ids must be unique as numbers: "1" and "1e+00" are the same id written twice.
+def _unique_as_number(values: pd.Series) -> pd.Series:
+    return ~pd.Series(pd.to_numeric(values, errors="coerce")).duplicated(keep=False)
+
+
+UNIQUE_AS_NUMBER = pa.Check(_unique_as_number, name="unique_as_number")
+
+#: A required text field must say something: not blank and not a missing-value marker.
+FILLED = pa.Check(
+    lambda values: values.str.strip().ne("") & ~values.str.strip().isin(MISSING_MARKERS),
+    name="filled",
+)
+
+
 def _text(*checks: pa.Check, nullable: bool = False) -> pa.Column:
     return pa.Column(str, checks=list(checks), nullable=nullable)
 
@@ -84,26 +116,30 @@ def _matches(pattern: str) -> pa.Column:
 
 RAW_SCHEMA = pa.DataFrameSchema(
     {
-        "id": pa.Column(str, checks=_fullmatch(ID_PATTERN), unique=True),
-        "data_inversa": _matches(r"\d{4}-\d{2}-\d{2}"),
+        "id": _text(_fullmatch(ID_PATTERN), UNIQUE_AS_NUMBER),
+        "data_inversa": _text(
+            _fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}"), _exists_as(DATE_FORMAT, "real_date")
+        ),
         "dia_semana": _one_of(WEEKDAYS),
-        "horario": _matches(r"\d{2}:\d{2}:\d{2}"),
+        "horario": _text(
+            _fullmatch(r"[0-9]{2}:[0-9]{2}:[0-9]{2}"), _exists_as(TIME_FORMAT, "real_time")
+        ),
         "uf": _one_of(UFS),
-        "br": _matches(WHOLE_NUMBER),
-        "km": _matches(DECIMAL_COMMA),
-        "municipio": _text(),
-        "causa_acidente": _text(),
+        "br": _matches(ROAD_NUMBER),
+        "km": _matches(KM),
+        "municipio": _text(FILLED),
+        "causa_acidente": _text(FILLED),
         "tipo_acidente": _text(nullable=True),
         "classificacao_acidente": _one_of(ACCIDENT_CLASSES + MISSING_MARKERS),
         "fase_dia": _one_of(DAY_PHASES),
         "sentido_via": _one_of(DIRECTIONS),
         "condicao_metereologica": _one_of(WEATHER),
         "tipo_pista": _one_of(ROAD_TYPES),
-        "tracado_via": _text(),
+        "tracado_via": _text(FILLED),
         "uso_solo": _one_of(URBAN),
-        **{column: _matches(WHOLE_NUMBER) for column in COUNT_COLUMNS},
-        "latitude": _matches(DECIMAL_COMMA),
-        "longitude": _matches(DECIMAL_COMMA),
+        **{column: _matches(COUNT) for column in COUNT_COLUMNS},
+        "latitude": _matches(COORDINATE),
+        "longitude": _matches(COORDINATE),
         "regional": _text(),
         "delegacia": _text(),
         "uop": _text(),
@@ -151,7 +187,7 @@ def _category(*, nullable: bool = False) -> pa.Column:
 CLEAN_SCHEMA = pa.DataFrameSchema(
     {
         "id": pa.Column("int64", checks=pa.Check.gt(0), unique=True),
-        "data_hora": pa.Column("datetime64[ns]"),
+        "data_hora": pa.Column("datetime64[us]"),
         "dia_semana": _category(),
         "uf": pa.Column(str, checks=pa.Check.isin(UFS)),
         "br": pa.Column("int64", checks=pa.Check.ge(0)),

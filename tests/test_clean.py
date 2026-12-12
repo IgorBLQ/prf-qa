@@ -61,7 +61,7 @@ class TestParseTimestamp:
         result = parse_timestamp(text("2019-01-01"), text("04:00:00"))
 
         assert result.tolist() == [pd.Timestamp("2019-01-01 04:00:00")]
-        assert result.dtype == "datetime64[ns]"
+        assert result.dtype == "datetime64[us]"
 
     @pytest.mark.parametrize(
         ("date", "time"), [("2019-02-30", "04:00:00"), ("2019-01-01", "25:00:00")]
