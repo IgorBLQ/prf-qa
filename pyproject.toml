@@ -46,3 +46,12 @@ select = [
 python_version = "3.12"
 strict = true
 files = ["src", "tests"]
+
+[tool.coverage.run]
+source = ["prf_qa"]
+branch = true
+
+[tool.coverage.report]
+fail_under = 90
+show_missing = true
+skip_covered = true
