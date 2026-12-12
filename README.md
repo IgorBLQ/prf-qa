@@ -1,5 +1,7 @@
 # prf-qa
 
+[![Tests](https://github.com/IgorBLQ/prf-qa/actions/workflows/tests.yml/badge.svg)](https://github.com/IgorBLQ/prf-qa/actions/workflows/tests.yml)
+
 Data quality and drift checks for the open accident data of Brazil's Federal Highway Police (PRF).
 
 The project reads the yearly accident CSV files that the PRF publishes as open data, checks them
