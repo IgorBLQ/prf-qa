@@ -20,6 +20,7 @@ uv run pre-commit install    # installs the pre-commit and commit-msg hooks
 | `uv run ruff format .` | formats |
 | `uv run mypy` | type checks `src/`, `tests/` and `scripts/` in strict mode |
 | `uv run pre-commit run --all-files` | runs every hook on the whole repository |
+| `uv run mutmut run` | mutation testing of `clean` and `drift`; `uv run mutmut results` lists the survivors |
 
 CI runs the same commands on every pull request: the `Tests` workflow (lint, type checks and
 tests on Python 3.12 and 3.13) and the `Commit messages` workflow.

@@ -95,6 +95,7 @@ file.
 | CLI | `test_cli.py`, `test_report.py` | arguments, every exit code, every report section |
 | End-to-end | `test_e2e.py` | the installed `prf-qa` executable on the sample, in a temporary folder |
 | Real data | `test_ingest_network.py`, [`Data` workflow](.github/workflows/data.yml) | every Monday, the newest PRF file is downloaded and checked, so a format change shows up as a failing run |
+| Mutation | [`mutmut`](https://github.com/boxed/mutmut) on `clean` and `drift` | the tests fail when the code is changed on purpose |
 
 The property-based tests earned their place: `hypothesis` found seven gaps in the first version
 of the raw contract, each a file the contract accepted but the cleaning step could not handle:
@@ -105,6 +106,19 @@ of the raw contract, each a file the contract accepted but the cleaning step cou
 - blank text or `NA` in required columns;
 - digit strings too long for a 64-bit integer;
 - dates outside 1677-2262, which nanosecond timestamps cannot hold.
+
+Mutation testing checks the tests themselves: `mutmut` makes 220 small changes to the cleaning
+and drift code (a `==` turned into `!=`, a string altered, an argument dropped) and runs the
+tests against each. **219 of the 220 mutants are killed (99.5%).** The survivor turns
+`astype("float64")` into `astype(None)`, which pandas also reads as `float64`, so no test can tell
+them apart. The first run killed 219 of 236; the gaps it found were fixed:
+
+- the error message of `parse_id` and the `level` column and index of the drift table were not
+  checked;
+- a test fixture cleaned the sample once per module, so mutmut could not tell which tests rely
+  on `clean()`;
+- some arguments could not change the result (defaults written out, `zip(strict=True)` over two
+  aligned series), so their mutants could never be killed; that code was simplified.
 
 Every pull request also runs `ruff`, `mypy --strict` on the code and the tests, the tests on
 Python 3.12 and 3.13, and a check that every commit follows Conventional Commits.
@@ -122,6 +136,7 @@ uv sync                      # create .venv with the dev tools
 uv run pre-commit install    # run the checks before every commit
 uv run pytest --cov          # tests with coverage
 uv run pytest -m network     # the tests that download real files
+uv run mutmut run            # mutation testing of clean and drift, about a minute
 ```
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for the workflow, the checks and the commit rules.
