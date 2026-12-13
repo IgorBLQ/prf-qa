@@ -12,6 +12,7 @@ dependencies = [
     "pandera>=0.36.0",
     "river>=0.27.0",
     "scipy>=1.18.1",
+    "typer>=0.29.3",
 ]
 
 [dependency-groups]
