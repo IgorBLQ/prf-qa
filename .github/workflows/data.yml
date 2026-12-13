@@ -1,0 +1,64 @@
+name: Data
+
+# Every week, download the newest PRF file and run the contract and the quality checks on it.
+# The PRF updates the current year's file in place, so a change in its format shows up here as a
+# failing run before it breaks anything else. The report is kept as an artifact and shown in the
+# run summary.
+#
+# "Newest" is the last year in prf_qa.ingest.DRIVE_FILE_IDS: when the PRF publishes a new year,
+# add its Google Drive file id there and this workflow follows.
+
+on:
+  schedule:
+    - cron: "17 9 * * 1" # Mondays, 09:17 UTC (06:17 in Brasília)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Check the newest PRF file
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+      - name: Install the project
+        run: uv sync --locked
+
+      - name: Find the newest year
+        id: year
+        run: |
+          latest=$(uv run python -c "from prf_qa.ingest import DRIVE_FILE_IDS; print(max(DRIVE_FILE_IDS))")
+          echo "latest=$latest" >> "$GITHUB_OUTPUT"
+          echo "previous=$((latest - 1))" >> "$GITHUB_OUTPUT"
+
+      - name: Download the newest file and the year before
+        run: uv run prf-qa download ${{ steps.year.outputs.previous }}-${{ steps.year.outputs.latest }}
+
+      - name: Check the raw contract and the quality rules
+        run: uv run prf-qa check ${{ steps.year.outputs.latest }}
+
+      - name: Write the report
+        run: |
+          uv run prf-qa report ${{ steps.year.outputs.previous }}-${{ steps.year.outputs.latest }}
+          cat reports/report.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Run the tests that read the real files
+        run: uv run pytest -m network
+
+      - name: Keep the report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: report-${{ steps.year.outputs.latest }}
+          path: reports/report.md
+          if-no-files-found: ignore
+          retention-days: 90
