@@ -18,7 +18,7 @@ from prf_qa.schema import (
 
 def parse_id(values: pd.Series) -> pd.Series:
     """Parse ids, including round ones published in scientific notation (``2e+05``)."""
-    numbers = pd.to_numeric(values, errors="raise")
+    numbers = pd.to_numeric(values)
     if not (numbers % 1 == 0).all():
         raise ValueError("an id is not a whole number")
     return numbers.astype("int64")
@@ -26,7 +26,7 @@ def parse_id(values: pd.Series) -> pd.Series:
 
 def parse_decimal_comma(values: pd.Series) -> pd.Series:
     """Parse numbers written with a decimal comma (``-4,766018``)."""
-    return values.str.replace(",", ".", regex=False).astype("float64")
+    return values.str.replace(",", ".").astype("float64")
 
 
 def parse_timestamp(dates: pd.Series, times: pd.Series) -> pd.Series:

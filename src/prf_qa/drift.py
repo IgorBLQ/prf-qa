@@ -6,10 +6,10 @@ rows, so a KS p-value is tiny for any difference at all; the level of drift is r
 size of the statistic instead.
 """
 
-import math
 from dataclasses import dataclass
 from enum import StrEnum
 
+import numpy as np
 import pandas as pd
 from scipy import stats
 
@@ -70,7 +70,7 @@ def psi(before: pd.Series, after: pd.Series, epsilon: float = EPSILON) -> float:
     expected, actual = shares(before).align(shares(after), fill_value=0.0)
     expected = expected.clip(lower=epsilon)
     actual = actual.clip(lower=epsilon)
-    return float(sum((a - e) * math.log(a / e) for e, a in zip(expected, actual, strict=True)))
+    return float(((actual - expected) * np.log(actual / expected)).sum())
 
 
 def ks(before: pd.Series, after: pd.Series) -> float:
