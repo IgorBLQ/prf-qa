@@ -145,5 +145,8 @@ class TestCompare:
         table = as_frame(compare(sample, renamed))
 
         assert list(table.columns) == ["column", "method", "value", "level"]
+        assert table.index.tolist() == list(range(len(table)))
+        assert table.iloc[0]["level"] == "high"
+        assert set(table["level"]) == {"none", "high"}
         assert table.iloc[0]["column"] == "causa_acidente"
         assert table[table["method"] == "ks"].iloc[0]["column"] == "km"

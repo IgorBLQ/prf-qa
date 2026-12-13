@@ -20,8 +20,9 @@ def raw() -> pd.DataFrame:
     return read_raw(SAMPLE)
 
 
-@pytest.fixture(scope="module")
+@pytest.fixture
 def cleaned(raw: pd.DataFrame) -> pd.DataFrame:
+    # Function scope, so mutation testing sees every test that relies on clean().
     return clean(raw)
 
 
@@ -36,7 +37,7 @@ class TestParseId:
         assert parse_id(text("1")).dtype == "int64"
 
     def test_rejects_a_fraction(self) -> None:
-        with pytest.raises(ValueError, match="whole number"):
+        with pytest.raises(ValueError, match=r"^an id is not a whole number$"):
             parse_id(text("1.5"))
 
     def test_rejects_text(self) -> None:
