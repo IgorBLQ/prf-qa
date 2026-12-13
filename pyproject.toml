@@ -21,6 +21,7 @@ prf-qa = "prf_qa.cli:app"
 [dependency-groups]
 dev = [
     "hypothesis>=6.173.2",
+    "mutmut>=3.10.0",
     "mypy>=2.4.1",
     "pandas-stubs>=3.1.2.261202",
     "pre-commit>=4.7.0",
@@ -72,3 +73,11 @@ branch = true
 fail_under = 90
 show_missing = true
 skip_covered = true
+
+[tool.mutmut]
+# Mutation testing of the cleaning step and the drift measures: `uv run mutmut run`.
+source_paths = ["src/"]
+only_mutate = ["src/prf_qa/clean.py", "src/prf_qa/drift.py"]
+also_copy = ["scripts/"]
+# The end-to-end tests run the installed executable, which never sees the mutants.
+pytest_add_cli_args = ["--ignore=tests/test_e2e.py"]
